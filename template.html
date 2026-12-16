@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steel works | Electricity demand</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ef;color:#182f35;font:15px Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1230px;margin:auto;padding:30px 4%}header,.row,.filters,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid #bfcac6}b,label,.cap{font:600 11px monospace;letter-spacing:1.1px;text-transform:uppercase;color:#426361}h1{font-size:clamp(29px,4vw,45px);letter-spacing:-1.5px;margin:9px 0 2px}h2{font-size:19px;margin:0 0 6px}select,button{display:block;margin-top:6px;border:1px solid #cad3ce;background:white;padding:10px;border-radius:6px;font:14px Arial;color:#183d3c;cursor:pointer}button{background:#164b48;color:white;border:0;padding:11px 15px}section{padding:24px 0}section div{flex:1}strong{display:block;font-size:32px;margin:7px 0 0;letter-spacing:-1px}small,p,footer{color:#526765;font-size:13px;line-height:1.5;margin:0}article{background:white;border:1px solid #dde3de;padding:21px;border-radius:12px;min-width:0}.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:15px;margin-bottom:15px}.key{display:inline-block;border-radius:2px;width:10px;height:10px;margin:0 5px 0 8px}svg{display:block;width:100%;margin:10px 0 0}svg text{font:12px Arial;fill:#506865}#insight{background:#173e40;color:#fff;padding:17px 20px;border-radius:9px;margin-bottom:16px;line-height:1.5}#insight em{color:#f7c27a;font-style:normal;font-weight:bold}.bar{background:#edf1ee;height:10px;border-radius:3px;margin:6px 0 14px}.bar i{display:block;background:#d87138;height:100%;border-radius:3px}#hours{margin-top:18px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:11px 7px;text-align:right;border-bottom:1px solid #e5eae7}th{color:#526765;font-size:12px}td:first-child,th:first-child{text-align:left}footer{padding:16px 0}a{color:#116b64}.scroll{overflow:auto}button:hover{background:#276b63}@media(max-width:780px){.grid{grid-template-columns:1fr}section div{flex:1 0 42%}article{padding:14px}strong{font-size:26px}main{padding:20px 3%}.filters{gap:5px}select{padding:8px;font-size:13px}svg{min-width:465px}td,th{white-space:nowrap}}
+</style>
+<main><header><div><b>Gwangyang &nbsp; / &nbsp; South Korea &nbsp; · &nbsp; 2018</b><h1>Steel plant demand</h1></div>
+<div class="filters"><label>Period<select id="month"><option value="">Full year</option></select></label><label>Days<select id="days"><option value="">All days</option><option>Weekday</option><option>Weekend</option></select></label><label>Threshold<select id="cap"><option>400 kW</option><option>450 kW</option><option selected>500 kW</option><option>550 kW</option><option>600 kW</option></select></label></div></header>
+<section id="metrics"></section><div id="insight"></div>
+<div class="grid"><article><h2>Demand by hour</h2><p>Interval start, local time &nbsp; <span class="key" style="background:#16877b"></span>Mean kW <span class="key" style="background:#193851"></span>Peak kW</p><div class="scroll"><svg id="chart" viewBox="0 0 615 263" role="img" aria-label="Mean and peak power by hour with a threshold line"></svg></div></article>
+<article><h2>When peaks occur</h2><p>Top hours by 15-minute readings above threshold</p><div id="hours"></div></article></div>
+<article><div class="row"><div><h2>Longest events</h2><p>Consecutive intervals above the threshold, ranked by duration and then excess energy.</p></div><button id="download">Download events ↓</button></div>
+<div class="scroll"><table><thead><tr><th>Start</th><th>Duration</th><th>Peak demand</th><th>Energy above threshold</th></tr></thead><tbody id="events"></tbody></table></div></article>
+<footer>Power is the average over each 15-minute interval. Energy above the selected threshold measures the portion that would need to shift or be curtailed to stay below it. It does not measure waste or savings.<br>Source · <a href="https://doi.org/10.24432/C52G8C">UCI Steel Industry Energy Consumption</a> · V E, Shin &amp; Cho (2021) · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Times aligned to interval starts.</footer></main>
+<script>
+const [profile,points]=__DATA__, el=id=>document.getElementById(id),fmt=(v,n=2)=>v.toLocaleString('en-GB',{minimumFractionDigits:n,maximumFractionDigits:n}),hh=h=>String(h).padStart(2,'0')+':00';
+'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').forEach((m,i)=>el('month').add(new Option(m+' 2018','2018-'+String(i+1).padStart(2,'0'))))
+let runs;
+function render(){
+ const m=el('month').value,d=el('days').value,c=parseInt(el('cap').value),ok=(t,s)=>t.startsWith(m)&&(!d||s===d);
+ let a=profile.filter(r=>ok(r[0],r[2])),p=points.filter(r=>ok(r[0],r[1])&&r[2]>c),total=0,peak=0,ex=0;
+ let hrs=Array.from({length:24},(_,i)=>({i,mean:0,max:0,n:0}));
+ for(let [day,w,s,h,wh,kw] of a){let b=hrs[+h];b.mean+=wh*24/a.length/1000;b.max=Math.max(b.max,kw);total+=wh;peak=Math.max(peak,kw)}
+ runs=[];
+ for(let [t,s,v] of p){hrs[+t.slice(11,13)].n++;let at=Date.parse(t.replace(' ','T')+'Z'),r=runs.at(-1);if(!r||at!==r.end){r={start:t.slice(0,16),mins:0,peak:0,wh:0};runs.push(r)}
+ r.mins+=15;r.end=at+900000;r.peak=Math.max(r.peak,v);let delta=Math.round((v-c)*250);ex+=delta;r.wh+=delta}
+ runs.sort((a,b)=>b.mins-a.mins||b.wh-a.wh);
+ el('metrics').innerHTML=[['Energy · MWh',fmt(total/1e6)],['Peak · kW',fmt(peak)],['Events',runs.length],['Hours above',fmt(p.length/4)],['Excess · kWh',fmt(ex/1000)]].map(([k,v])=>'<div><b>'+k+'</b><strong>'+v+'</strong></div>').join('');
+ el('insight').innerHTML=runs.length?'<em>'+runs.filter(r=>r.mins===15).length+' of '+runs.length+' events</em> lasted one interval. The longest lasted '+runs[0].mins+' minutes and began at '+runs[0].start.slice(11)+' on '+runs[0].start.slice(0,10)+'.':'All readings in this selection were at or below '+c+' kW.';
+ const x=i=>47+23.5*i,y=v=>231-v*.31;
+ let g=[0,150,300,450,600].map(v=>`<path d="M34 ${y(v)}H610" stroke="#e1e9e6"/><text x="28" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
+ g+=hrs.map(h=>`<rect x="${x(h.i)-8}" y="${y(h.mean)}" width="16" height="${231-y(h.mean)}" fill="#16877b"><title>${hh(h.i)} mean ${fmt(h.mean)} kW</title></rect>`+(h.i%3?'':`<text x="${x(h.i)}" y="252" text-anchor="middle">${hh(h.i)}</text>`)).join('');
+ g+='<polyline fill="none" stroke="#193851" stroke-width="2.4" points="'+hrs.map(h=>x(h.i)+','+y(h.max)).join(' ')+'"/>';
+ g+=hrs.map(h=>`<circle cx="${x(h.i)}" cy="${y(h.max)}" r="3.5" fill="#193851"><title>${hh(h.i)} peak ${fmt(h.max)} kW</title></circle>`).join('');
+ el('chart').innerHTML=g+`<path d="M34 ${y(c)}H610" stroke="#d87138" stroke-width="2" stroke-dasharray="5 4"/><text x="39" y="${y(c)-7}" style="fill:#a34e21">${c} kW</text>`;
+ let top=hrs.filter(h=>h.n).sort((a,b)=>b.n-a.n).slice(0,5);
+ el('hours').innerHTML=top.map(h=>`<div class="row"><span>${hh(h.i)} – ${hh(h.i+1)}</span><span>${h.n} &nbsp; · &nbsp; ${fmt(100*h.n/p.length,1)}%</span></div><div class="bar"><i style="width:${100*h.n/top[0].n}%"></i></div>`).join('')||'No readings above threshold.';
+ el('events').innerHTML=runs.slice(0,5).map(r=>`<tr><td>${r.start}</td><td>${r.mins} min</td><td>${fmt(r.peak)} kW</td><td>${fmt(r.wh/1000)} kWh</td></tr>`).join('')||'<tr><td colspan="4">No events for these filters.</td></tr>';
+ el('download').disabled=!runs.length
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=render);render();
+el('download').onclick=()=>{let a=document.createElement('a'),cap=parseInt(el('cap').value);a.href=URL.createObjectURL(new Blob([['start,minutes,peak_kw,excess_kwh,threshold_kw',...runs.map(r=>[r.start,r.mins,r.peak,r.wh/1000,cap].join(','))].join('\n')],{type:'text/csv'}));a.download='events-'+cap+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+</script></html>

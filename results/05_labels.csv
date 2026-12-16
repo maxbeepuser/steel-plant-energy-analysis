@@ -1,0 +1,4 @@
+load_label,readings,mean_kw,peak_kw,energy_share_pct,above_500
+Maximum_Load,7272,237.06,606.68,44.91,127
+Medium_Load,9696,153.78,628.72,38.84,125
+Light_Load,18072,34.5,561.16,16.24,25

@@ -1,0 +1,8 @@
+weekday,days,avg_kwh_day,avg_daily_load_factor_pct,peak_kw
+Thursday,52,3370.8,34.49,628.72
+Tuesday,52,3305.1,35.32,606.68
+Friday,52,3186.7,35.49,605.24
+Monday,53,3181.8,35.33,612.56
+Wednesday,52,3096.4,32.77,596.72
+Saturday,52,1528.2,37.07,533.68
+Sunday,52,724.4,56.99,467.12
